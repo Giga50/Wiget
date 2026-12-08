@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: wiget
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        value: https://kjjgzrrmfjtbjdgpzuid.supabase.co
+      - key: SUPABASE_KEY
+        sync: false
