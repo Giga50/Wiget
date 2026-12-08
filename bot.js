@@ -857,7 +857,7 @@ bot.command("top", async ctx => {
       return ctx.reply("Рейтинг пока пуст.");
     }
 
-    const lines = data.map((player, index =>
+    const lines = data.map((player, index) =>
       `${index + 1}. ${player.username || "Игрок"}\n` +
       `Уровень: ${player.level || 1}\n` +
       `Опыт: ${formatNumber(player.xp)} XP\n` +
