@@ -13,7 +13,8 @@ if (!BOT_TOKEN || !SUPABASE_URL || !SUPABASE_KEY) {
 const bot = new Bot(BOT_TOKEN);
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const NO_COOLDOWN_USER_IDS = new Set(["8533114483"]);
+const ADMIN_ID = "8533114483";
+const NO_COOLDOWN_USER_IDS = new Set([ADMIN_ID]);
 
 const PHONE_MODELS = [
   ["iPhone 15 Pro Max",1],["iPhone 15 Pro",1],["iPhone 15",0],
@@ -302,6 +303,62 @@ bot.command("sell", async ctx => {
   );
 });
 
+// Личная команда управления викоинами
+bot.hears(/^\/wikart(?:@\w+)?\s+([+-]?\d+)$/i, async ctx => {
+  if (String(ctx.from.id) !== ADMIN_ID) {
+    return ctx.reply("Нет доступа к этой команде.");
+  }
+
+  const amount = Number(ctx.match[1]);
+
+  if (!Number.isSafeInteger(amount) || amount === 0 ||
+      Math.abs(amount) > 1000000000) {
+    return ctx.reply("Пример: /Wikart 999");
+  }
+
+  const { data: profile, error } = await db
+    .from("profiles")
+    .select("vicoin,username")
+    .eq("telegram_id", ctx.from.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error(error);
+    return ctx.reply("Ошибка чтения баланса.");
+  }
+
+  const currentBalance = profile?.vicoin ?? 0;
+  const newBalance = currentBalance + amount;
+
+  if (newBalance < 0) {
+    return ctx.reply(
+      `Недостаточно викоинов. Баланс: ${currentBalance}.`
+    );
+  }
+
+  const { error: saveError } = await db
+    .from("profiles")
+    .upsert({
+      telegram_id: ctx.from.id,
+      username: profile?.username ||
+        ctx.from.username ||
+        ctx.from.first_name,
+      vicoin: newBalance
+    }, {
+      onConflict: "telegram_id"
+    });
+
+  if (saveError) {
+    console.error(saveError);
+    return ctx.reply("Ошибка сохранения баланса.");
+  }
+
+  await ctx.reply(
+    `${amount > 0 ? "Начислено" : "Списано"} ${Math.abs(amount)} викоинов.\n` +
+    `Баланс: ${newBalance} викоинов.`
+  );
+});
+
 bot.command("top", async ctx => {
   const { data, error } = await db
     .from("profiles")
@@ -331,4 +388,4 @@ bot.catch(error => {
 
 bot.start();
 console.log("Wiget запущен");
-    
+            
