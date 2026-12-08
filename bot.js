@@ -1,3 +1,4 @@
+
 import { Bot } from "grammy";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "node:http";
@@ -11,6 +12,9 @@ if (!BOT_TOKEN || !SUPABASE_URL || !SUPABASE_KEY) {
 
 const bot = new Bot(BOT_TOKEN);
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Пользователь без ограничения по времени
+const NO_COOLDOWN_USER_IDS = new Set(["8533114483"]);
 
 const server = createServer((req, res) => {
   if (req.url === "/healthz") {
@@ -71,6 +75,7 @@ bot.command("profile", async (ctx) => {
 
 bot.command("tcard", async (ctx) => {
   const user = ctx.from;
+  const hasNoCooldown = NO_COOLDOWN_USER_IDS.has(String(user.id));
 
   const { data: profile, error } = await db
     .from("profiles")
@@ -83,7 +88,7 @@ bot.command("tcard", async (ctx) => {
     return ctx.reply("Ошибка базы данных.");
   }
 
-  if (profile?.last_card_at) {
+  if (!hasNoCooldown && profile?.last_card_at) {
     const elapsed =
       Date.now() - new Date(profile.last_card_at).getTime();
 
@@ -109,12 +114,14 @@ bot.command("tcard", async (ctx) => {
     Math.floor(Math.random() * phones.length)
   ];
 
+  const newCards = (profile?.cards || 0) + 1;
+
   const { error: saveError } = await db
     .from("profiles")
     .upsert({
       telegram_id: user.id,
       username: user.username || user.first_name,
-      cards: (profile?.cards || 0) + 1,
+      cards: newCards,
       last_card_at: new Date().toISOString()
     }, {
       onConflict: "telegram_id"
@@ -127,7 +134,7 @@ bot.command("tcard", async (ctx) => {
 
   await ctx.reply(
     `Твоя карточка:\n📱 ${phone}\n` +
-    `Всего карточек: ${(profile?.cards || 0) + 1}`
+    `Всего карточек: ${newCards}`
   );
 });
 
