@@ -1,0 +1,12 @@
+{
+  "name": "wiget",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "dependencies": {
+    "grammy": "^1.35.0",
+    "@supabase/supabase-js": "^2.49.1"
+  }
+}
