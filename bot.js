@@ -131,6 +131,8 @@ bot.command("start", async ctx => {
     "Wiget запущен!\n\n" +
     "/profile , профиль\n" +
     "/tcard , получить карточку\n" +
+    "/wikart , получить карточку\n" +
+    "викарт , получить карточку\n" +
     "/inventory , коллекция\n" +
     "/sell , продать карточку\n" +
     "/top , рейтинг"
@@ -178,7 +180,8 @@ bot.command("profile", async ctx => {
   );
 });
 
-bot.command("tcard", async ctx => {
+// Общая функция выдачи карточки
+const giveCard = async ctx => {
   const user = ctx.from;
   const noCooldown = NO_COOLDOWN_USER_IDS.has(String(user.id));
 
@@ -248,7 +251,12 @@ bot.command("tcard", async ctx => {
     `Продажа: ${phone.price} викоинов\n\n` +
     `Всего карточек: ${newCards}`
   );
-});
+};
+
+// Все три варианта вызывают одну функцию
+bot.command("tcard", giveCard);
+bot.command("wikart", giveCard);
+bot.hears(/^викарт$/i, giveCard);
 
 bot.command("inventory", async ctx => {
   const { data, error } = await db
@@ -303,62 +311,6 @@ bot.command("sell", async ctx => {
   );
 });
 
-// Личная команда управления викоинами
-bot.hears(/^\/wikart(?:@\w+)?\s+([+-]?\d+)$/i, async ctx => {
-  if (String(ctx.from.id) !== ADMIN_ID) {
-    return ctx.reply("Нет доступа к этой команде.");
-  }
-
-  const amount = Number(ctx.match[1]);
-
-  if (!Number.isSafeInteger(amount) || amount === 0 ||
-      Math.abs(amount) > 1000000000) {
-    return ctx.reply("Пример: /Wikart 999");
-  }
-
-  const { data: profile, error } = await db
-    .from("profiles")
-    .select("vicoin,username")
-    .eq("telegram_id", ctx.from.id)
-    .maybeSingle();
-
-  if (error) {
-    console.error(error);
-    return ctx.reply("Ошибка чтения баланса.");
-  }
-
-  const currentBalance = profile?.vicoin ?? 0;
-  const newBalance = currentBalance + amount;
-
-  if (newBalance < 0) {
-    return ctx.reply(
-      `Недостаточно викоинов. Баланс: ${currentBalance}.`
-    );
-  }
-
-  const { error: saveError } = await db
-    .from("profiles")
-    .upsert({
-      telegram_id: ctx.from.id,
-      username: profile?.username ||
-        ctx.from.username ||
-        ctx.from.first_name,
-      vicoin: newBalance
-    }, {
-      onConflict: "telegram_id"
-    });
-
-  if (saveError) {
-    console.error(saveError);
-    return ctx.reply("Ошибка сохранения баланса.");
-  }
-
-  await ctx.reply(
-    `${amount > 0 ? "Начислено" : "Списано"} ${Math.abs(amount)} викоинов.\n` +
-    `Баланс: ${newBalance} викоинов.`
-  );
-});
-
 bot.command("top", async ctx => {
   const { data, error } = await db
     .from("profiles")
@@ -388,4 +340,4 @@ bot.catch(error => {
 
 bot.start();
 console.log("Wiget запущен");
-            
+        
