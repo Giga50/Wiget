@@ -664,3 +664,11 @@ bot.command("achievements", async ctx => {
     await ctx.reply("Ошибка загрузки достижений.");
   }
 });
+
+bot.catch(error => {
+  console.error("Ошибка Telegram:", error);
+});
+
+bot.start({
+  onStart: () => console.log("Wiget 2.0 запущен")
+});
