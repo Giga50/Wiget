@@ -862,7 +862,7 @@ bot.command("top", async ctx => {
       `Уровень: ${player.level || 1}\n` +
       `Опыт: ${formatNumber(player.xp)} XP\n` +
       `Карточки: ${formatNumber(player.cards)}`
-    ));
+    );
 
     await ctx.reply(
       `ТОП ИГРОКОВ WIGET\n\n${lines.join("\n\n")}`
